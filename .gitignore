@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Local runtime state (don't accidentally commit personal project state)
+.ai-tab-bridge/
+local-sync-server/data/
+STATE.local.md
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node / Test artifacts
+node_modules/
+*.log

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Tab Bridge</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="hdr">
+    <div>
+      <h1>AI Tab Bridge</h1>
+      <div class="sub" id="modeBadge">Standalone (Free Local Storage)</div>
+    </div>
+    <button id="copyProtocolBtn" class="btn small">Copy Protocol</button>
+  </header>
+
+  <section class="row">
+    <select id="projectSelect" aria-label="Active project"></select>
+    <button id="newProjectBtn" class="btn small">+ New</button>
+  </section>
+
+  <section class="tabs">
+    <button class="tab active" data-tab="board">State Board</button>
+    <button class="tab" data-tab="sync">Copy / Sync</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </section>
+
+  <main id="tab-board" class="panel">
+    <div class="row">
+      <select id="addBucket" style="max-width:118px">
+        <option value="todo">Todo</option>
+        <option value="inProgress">In Progress</option>
+        <option value="solved">Solved 🔒</option>
+        <option value="decisions">Rule</option>
+      </select>
+      <input id="addText" placeholder="Add bug fix, lock, or task..." />
+      <button id="addBtn" class="btn primary small">Add</button>
+    </div>
+
+    <div class="group">
+      <h2>Solved — Locked <span class="pill green" id="solvedCount">0</span></h2>
+      <ul id="solvedList" class="list"></ul>
+    </div>
+    <div class="group">
+      <h2>In Progress <span class="pill amber" id="wipCount">0</span></h2>
+      <ul id="wipList" class="list"></ul>
+    </div>
+    <div class="group">
+      <h2>Todo <span class="pill blue" id="todoCount">0</span></h2>
+      <ul id="todoList" class="list"></ul>
+    </div>
+    <div class="group">
+      <h2>Decisions / Rules <span class="pill" id="decCount">0</span></h2>
+      <ul id="decList" class="list"></ul>
+    </div>
+  </main>
+
+  <main id="tab-sync" class="panel" hidden>
+    <div class="group">
+      <h2>Compact Delta Brief</h2>
+      <div class="row">
+        <select id="briefAgent">
+          <option value="claude">For: Claude</option>
+          <option value="chatgpt">For: ChatGPT</option>
+          <option value="gemini">For: Gemini</option>
+        </select>
+        <button id="copyBriefBtn" class="btn primary small">Copy Brief</button>
+      </div>
+      <pre id="briefPreview" class="codebox"></pre>
+    </div>
+    <div class="group">
+      <h2>Paste [SYNC_UPDATE] Manually</h2>
+      <div class="row">
+        <select id="pasteSource">
+          <option value="chatgpt">From: ChatGPT</option>
+          <option value="claude">From: Claude</option>
+          <option value="gemini">From: Gemini</option>
+          <option value="user">From: User</option>
+        </select>
+        <button id="applyPasteBtn" class="btn small">Parse &amp; Save</button>
+      </div>
+      <textarea id="pasteInput" placeholder="Paste any AI reply containing [SYNC_UPDATE]...[/SYNC_UPDATE]"></textarea>
+    </div>
+  </main>
+
+  <main id="tab-settings" class="panel" hidden>
+    <label class="toggle">
+      <input type="checkbox" id="autoCaptureToggle" />
+      <span>Auto-capture new <code>[SYNC_UPDATE]</code> blocks (off by default)</span>
+    </label>
+    <hr />
+    <label class="toggle">
+      <input type="checkbox" id="useServerToggle" />
+      <span>Sync with optional local Python server (writes <code>STATE.md</code>)</span>
+    </label>
+    <div class="row">
+      <input id="serverUrlInput" value="http://127.0.0.1:8765" />
+      <button id="testServerBtn" class="btn small">Test</button>
+    </div>
+    <div class="row">
+      <button id="pushLocalBtn" class="btn small" style="flex:1">Push Local Storage → Server</button>
+    </div>
+    <p class="hint">
+      No Python required! Leave local server off to use the extension 100% standalone.
+      Run <code>python3 local-sync-server/server.py --project-dir /path/to/game</code>
+      to sync directly to <code>STATE.md</code> and the live web dashboard.
+    </p>
+  </main>
+
+  <footer id="toast" class="toast">Ready.</footer>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

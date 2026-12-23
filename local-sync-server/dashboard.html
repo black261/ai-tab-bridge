@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Tab Bridge — Shared State Board</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --panel-2: #1f2431;
+      --border: #2a3142;
+      --text: #e8ecf3;
+      --muted: #98a2b3;
+      --accent: #6366f1;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --blue: #38bdf8;
+      --red: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    h1 { font-size: 16px; margin: 0; font-weight: 600; }
+    .sub { font-size: 12px; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, textarea, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font: inherit;
+      font-size: 13px;
+    }
+    button {
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #262c3d; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover { background: #5558e6; }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    .badge.green { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .badge.amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .badge.blue { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    ul.items { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    li.item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .item-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+    .item-actions { display: flex; gap: 4px; }
+    .item-actions button { padding: 3px 7px; font-size: 11px; border-radius: 6px; }
+    .empty { color: var(--muted); font-size: 13px; font-style: italic; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+    .form-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .form-row input, .form-row select { flex: 1; }
+    textarea { width: 100%; min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: vertical; }
+    .brief-box {
+      background: #0b0d12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      max-height: 260px;
+      overflow: auto;
+      margin-top: 8px;
+    }
+    .status-toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .status-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>AI Tab Bridge — Shared State Board</h1>
+        <div class="sub" id="metaLine">Connecting to local sync server...</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <select id="projectSelect" title="Active project"></select>
+      <button id="newProjectBtn">+ New Project</button>
+      <button id="copyChatgptBtn">Copy Brief → ChatGPT</button>
+      <button id="copyClaudeBtn" class="primary">Copy Brief → Claude</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid">
+      <section class="card">
+        <h2><span>Solved (Locked)</span><span class="badge green" id="solvedCount">0</span></h2>
+        <ul class="items" id="solvedList"></ul>
+      </section>
+      <section class="card">
+        <h2><span>In Progress (Owner Lock)</span><span class="badge amber" id="wipCount">0</span></h2>
+        <ul class="items" id="wipList"></ul>
+      </section>
+      <section class="card">
+        <h2><span>Todo (Next Up)</span><span class="badge blue" id="todoCount">0</span></h2>
+        <ul class="items" id="todoList"></ul>
+      </section>
+      <section class="card">
+        <h2><span>Decisions / Rules</span><span class="badge" id="decCount">0</span></h2>
+        <ul class="items" id="decList"></ul>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="card">
+        <h2><span>Add Quick Update</span><span class="badge" id="seqBadge">#0</span></h2>
+        <div class="form-row">
+          <select id="updateSource">
+            <option value="user">From: User</option>
+            <option value="chatgpt">From: ChatGPT</option>
+            <option value="claude">From: Claude</option>
+            <option value="gemini">From: Gemini</option>
+          </select>
+          <select id="updateBucket">
+            <option value="todo">Add to: Todo</option>
+            <option value="inProgress">Add to: In Progress</option>
+            <option value="solved">Add to: Solved (Lock)</option>
+            <option value="decisions">Add to: Decision / Rule</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <input id="updateText" placeholder="e.g. Fixed double-jump cooldown in player.js" />
+          <button id="addUpdateBtn" class="primary">Save</button>
+        </div>
+        <h2 style="margin-top:16px"><span>Delta Brief Preview</span></h2>
+        <div class="form-row">
+          <select id="briefTarget">
+            <option value="claude">Unread for: Claude</option>
+            <option value="chatgpt">Unread for: ChatGPT</option>
+            <option value="gemini">Unread for: Gemini</option>
+          </select>
+          <button id="ackBtn">Mark Seen</button>
+          <button id="copyBriefBtn">Copy</button>
+        </div>
+        <div class="brief-box" id="briefBox">Loading...</div>
+      </section>
+
+      <section class="card">
+        <h2><span>Recent Activity (Delta Log)</span><span class="badge" id="eventCount">0</span></h2>
+        <ul class="items" id="eventList"></ul>
+      </section>
+    </div>
+  </main>
+
+  <div class="status-toast" id="toast"></div>
+
+  <script>
+    let currentState = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function clearAndAppendEmpty(ul, text) {
+      ul.innerHTML = "";
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = text;
+      ul.appendChild(li);
+    }
+
+    function renderBucket(ulId, countId, items, bucket) {
+      const ul = document.getElementById(ulId);
+      document.getElementById(countId).textContent = String(items.length);
+      if (!items.length) {
+        clearAndAppendEmpty(ul, "Nothing here yet.");
+        return;
+      }
+      ul.innerHTML = "";
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.className = "item";
+        const text = document.createElement("div");
+        text.textContent = item.text;
+        li.appendChild(text);
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+        const who = document.createElement("span");
+        who.textContent = bucket === "inProgress"
+          ? `owner: ${item.owner || "?"} · #${item.seq || 0}`
+          : `${item.by || "user"} · #${item.seq || 0}`;
+        meta.appendChild(who);
+
+        const actions = document.createElement("div");
+        actions.className = "item-actions";
+        if (bucket !== "solved" && bucket !== "decisions") {
+          const btn = document.createElement("button");
+          btn.textContent = "Solve";
+          btn.onclick = () => moveItem(item.id, "solved");
+          actions.appendChild(btn);
+        }
+        if (bucket === "solved") {
+          const btn = document.createElement("button");
+          btn.textContent = "Reopen";
+          btn.onclick = () => moveItem(item.id, "todo");
+          actions.appendChild(btn);
+        }
+        const del = document.createElement("button");
+        del.textContent = "×";
+        del.title = "Delete";
+        del.onclick = () => moveItem(item.id, "delete");
+        actions.appendChild(del);
+
+        meta.appendChild(actions);
+        li.appendChild(meta);
+        ul.appendChild(li);
+      }
+    }
+
+    async function moveItem(itemId, targetBucket) {
+      try {
+        await api("/api/item/move", {
+          method: "POST",
+          body: JSON.stringify({ itemId, targetBucket, owner: "user" }),
+        });
+        await refresh();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function refreshBrief() {
+      const target = document.getElementById("briefTarget").value;
+      const delta = await api(`/api/delta?for=${encodeURIComponent(target)}`);
+      document.getElementById("briefBox").textContent = delta.brief;
+    }
+
+    async function copyBriefFor(target) {
+      const delta = await api(`/api/delta?for=${encodeURIComponent(target)}`);
+      await navigator.clipboard.writeText(delta.brief);
+      showToast(`Copied compact brief for ${target} (${delta.unreadCount} new)`);
+    }
+
+    async function refresh() {
+      try {
+        const [health, state] = await Promise.all([api("/api/health"), api("/api/state")]);
+        currentState = state;
+        const proj = state.projects[state.activeProjectId];
+        document.getElementById("metaLine").textContent = `${health.markdownPath} · Auto-refreshing every 3s`;
+        document.getElementById("seqBadge").textContent = `#${proj.seq || 0}`;
+
+        const select = document.getElementById("projectSelect");
+        select.innerHTML = "";
+        for (const p of Object.values(state.projects)) {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.name;
+          opt.selected = p.id === state.activeProjectId;
+          select.appendChild(opt);
+        }
+
+        renderBucket("solvedList", "solvedCount", proj.solved || [], "solved");
+        renderBucket("wipList", "wipCount", proj.inProgress || [], "inProgress");
+        renderBucket("todoList", "todoCount", proj.todo || [], "todo");
+        renderBucket("decList", "decCount", proj.decisions || [], "decisions");
+
+        const events = proj.events || [];
+        document.getElementById("eventCount").textContent = String(events.length);
+        const evList = document.getElementById("eventList");
+        if (!events.length) {
+          clearAndAppendEmpty(evList, "No activity recorded yet.");
+        } else {
+          evList.innerHTML = "";
+          for (const ev of events.slice(0, 18)) {
+            const li = document.createElement("li");
+            li.className = "item";
+            const summary = document.createElement("div");
+            summary.textContent = `#${ev.seq} [${ev.from}] ${ev.summary}`;
+            li.appendChild(summary);
+            if (ev.files && ev.files.length) {
+              const meta = document.createElement("div");
+              meta.className = "item-meta";
+              meta.textContent = `files: ${ev.files.join(", ")}`;
+              li.appendChild(meta);
+            }
+            evList.appendChild(li);
+          }
+        }
+        await refreshBrief();
+      } catch (err) {
+        document.getElementById("metaLine").textContent = `Disconnected: ${err.message}`;
+      }
+    }
+
+    document.getElementById("projectSelect").onchange = async (e) => {
+      await api("/api/projects/active", { method: "POST", body: JSON.stringify({ projectId: e.target.value }) });
+      await refresh();
+    };
+    document.getElementById("newProjectBtn").onclick = async () => {
+      const name = prompt("New project name:");
+      if (!name) return;
+      await api("/api/projects", { method: "POST", body: JSON.stringify({ name }) });
+      await refresh();
+    };
+    document.getElementById("addUpdateBtn").onclick = async () => {
+      const text = document.getElementById("updateText").value.trim();
+      if (!text) return;
+      const bucket = document.getElementById("updateBucket").value;
+      const source = document.getElementById("updateSource").value;
+      await api("/api/update", {
+        method: "POST",
+        body: JSON.stringify({ source, summary: `${bucket}: ${text}`, [bucket]: [text] }),
+      });
+      document.getElementById("updateText").value = "";
+      showToast("Saved & updated STATE.md");
+      await refresh();
+    };
+    document.getElementById("updateText").onkeydown = (e) => {
+      if (e.key === "Enter") document.getElementById("addUpdateBtn").click();
+    };
+    document.getElementById("briefTarget").onchange = refreshBrief;
+    document.getElementById("copyBriefBtn").onclick = () => copyBriefFor(document.getElementById("briefTarget").value);
+    document.getElementById("copyChatgptBtn").onclick = () => copyBriefFor("chatgpt");
+    document.getElementById("copyClaudeBtn").onclick = () => copyBriefFor("claude");
+    document.getElementById("ackBtn").onclick = async () => {
+      const agent = document.getElementById("briefTarget").value;
+      await api("/api/ack", { method: "POST", body: JSON.stringify({ agent }) });
+      showToast(`Marked all updates seen for ${agent}`);
+      await refresh();
+    };
+
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>
