@@ -93,6 +93,8 @@ ai-tab-bridge/
 │   ├── server.py              # Localhost REST API & dashboard host (127.0.0.1 only)
 │   ├── dashboard.html         # Live local web dashboard
 │   └── mcp_server.py          # Optional stdio MCP server
+├── docs/
+│   └── BLUEPRINT.md           # Full system blueprint, diagrams, schema & API reference
 ├── protocols/
 │   ├── SYSTEM_PROMPT.md       # Copy-paste instruction for ChatGPT & Claude
 │   └── GAME_STATE.example.md  # Example compact game state file
@@ -100,6 +102,8 @@ ai-tab-bridge/
     ├── test_state_store.py    # Python unit, HTTP API, and MCP tests
     └── test_shared_js.mjs     # Node unit tests for extension logic
 ```
+
+Want a visual walkthrough of how everything fits together? Read the full [System Blueprint](docs/BLUEPRINT.md).
 
 ---
 
